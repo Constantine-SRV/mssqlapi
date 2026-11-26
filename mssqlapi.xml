@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mssqlapi port="8443">
+  <tls keyStore="Windows-MY-LOCALMACHINE" alias="sqlupdate2019" trust="Windows-ROOT-LOCALMACHINE"/>
+  <!-- 123
+  <tls keyStore="PKCS12" file="server.pfx" alias="mssqlapi" trust="pem" caFile="ca.pem"/>
+  -->
+  <clients>
+    <ip>192.168.55.190</ip>
+    <cn>CI15376509-DEV-user3</cn>
+  </clients>
+  <limits workers="8" queue="32" backlog="64" loginSeconds="10" querySeconds="30" socketMillis="60000" maxJsonChars="4194304"/>
+  <database host="localhost" port="1433" name="master"
+            driverJar="lib/mssql-jdbc-12.10.1.jre11.jar"
+            authDll="lib/mssql-jdbc_auth-12.10.1.x86.dll"/>
+  <endpoints>
+    <endpoint path="/api/identity"><![CDATA[
+      SELECT ORIGINAL_LOGIN() AS sql_login, DB_NAME() AS database_name
+    ]]></endpoint>
+    <!-- 333. -->
+    <endpoint path="/api/oceanbase/servers"><![CDATA[
+      SELECT ClusterCI, ServerCI, svr_ip FROM dbo.v_rif_oceanbase_servers ORDER BY ClusterCI, ServerCI
+    ]]></endpoint>
+    <endpoint path="/api/oceanbase/config"><![CDATA[
+      EXEC dbo.usp_rif_oceanbase_config
+    ]]></endpoint>
+    <endpoint path="/api/test/payload"><![CDATA[
+    EXEC MssqlApiTest.dbo.usp_CurlPayload
+    ]]></endpoint>
+  </endpoints>
+</mssqlapi>

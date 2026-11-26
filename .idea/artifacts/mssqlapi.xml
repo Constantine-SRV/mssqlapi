@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="mssqlapi">
+    <output-path>$PROJECT_DIR$/out/artifacts/mssqlapi</output-path>
+    <root id="archive" name="mssqlapi.jar">
+      <element id="module-output" name="mssqlapi"/>
+    </root>
+  </artifact>
+</component>

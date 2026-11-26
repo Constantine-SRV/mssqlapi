@@ -1,0 +1,25 @@
+curl -v --noproxy '*' \
+  --cacert ./root_ca.crt \
+  --cert ./client.crt \
+  --key ./client.key \
+  'https://192.168.55.181:8443/api/identity'
+
+  ~/cert_20260711_0947/
+
+  curl -sS --noproxy '*' \
+  --cacert  ~/cert_20260711_0947/root_ca.crt --cert ~/cert_20260711_0947/client.crt --key ~/cert_20260711_0947/client.key \
+  -o payload.json \
+  -w 'HTTP=%{http_code} BYTES=%{size_download} TCP=%{time_connect} TLS=%{time_appconnect} FIRST=%{time_starttransfer} TOTAL=%{time_total}\n' \
+  'https://192.168.55.181:8443/api/test/payload'
+
+
+Get-ChildItem Cert:\LocalMachine\My |
+    Format-List Subject, FriendlyName, DnsNameList, EnhancedKeyUsageList, HasPrivateKey, NotAfter
+
+  $keytool = Join-Path (Split-Path (Get-Command java.exe).Source) 'keytool.exe'
+  & $keytool -list -v -storetype Windows-MY-LOCALMACHINE -keystore NONE
+
+for f in client.crt server.crt issuing_ca.crt root_ca.crt; do
+  echo "=== $f ==="
+  openssl x509 -in "$f" -noout -subject -issuer -nameopt RFC2253
+done

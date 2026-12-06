@@ -16,7 +16,7 @@ final class Tls {
         var t = c.tls();
         KeyStore keys = KeyStore.getInstance(t.getAttribute("keyStore"));
         String alias = Config.required(t.getAttribute("alias"), "server key alias");
-        System.err.printf("TLS server identity: store=%s provider=%s alias=%s user=%s java=%s arch=%s%n",
+        Log.info("TLS server identity: store=%s provider=%s alias=%s user=%s java=%s arch=%s",
                 keys.getType(), keys.getProvider().getName(), alias, System.getProperty("user.name"),
                 System.getProperty("java.version"), System.getProperty("os.arch"));
         boolean pfx = keys.getType().equalsIgnoreCase("PKCS12");
@@ -28,7 +28,7 @@ final class Tls {
                     Collections.list(keys.aliases()));
         if (keys.getCertificate(alias) instanceof X509Certificate leaf) {
             var fingerprint = MessageDigest.getInstance("SHA-256").digest(leaf.getEncoded());
-            System.err.printf("TLS certificate: subject=%s issuer=%s SHA-256=%s%n",
+            Log.info("TLS certificate: subject=%s issuer=%s SHA-256=%s",
                     leaf.getSubjectX500Principal(), leaf.getIssuerX500Principal(),
                     HexFormat.ofDelimiter(":").withUpperCase().formatHex(fingerprint));
         }
@@ -41,7 +41,7 @@ final class Tls {
         var certs = keys.getCertificateChain(alias);
         if (certs == null || certs.length == 0)
             throw new KeyStoreException("Private key found but certificate chain missing for TLS alias '" + alias + "'");
-        System.err.printf("TLS private key available: algorithm=%s chainLength=%d%n", key.getAlgorithm(), certs.length);
+        Log.info("TLS private key available: algorithm=%s chainLength=%d", key.getAlgorithm(), certs.length);
         var chain = Arrays.copyOf(certs, certs.length, X509Certificate[].class);
         var km = new ServerKey(alias, key, chain);
         var roots = new HashSet<X509Certificate>();
@@ -122,8 +122,13 @@ final class Tls {
                     catch (CertPathBuilderException ex) { last = ex; }
                 }
                 throw new CertificateException("Untrusted client chain", last);
-            } catch (CertificateException e) { throw e; }
-            catch (Exception e) { throw new CertificateException("Invalid client certificate", e); }
+            } catch (CertificateException e) { throw new CertificateException(e.getMessage() + details(leaf), e.getCause()); }
+            catch (Exception e) { throw new CertificateException("Invalid client certificate" + details(leaf), e); }
+        }
+        /** Appended to rejection messages so the console shows which certificate was refused. */
+        static String details(X509Certificate c) {
+            return " [subject=" + c.getSubjectX500Principal() + "; issuer=" + c.getIssuerX500Principal() +
+                    "; serial=" + c.getSerialNumber().toString(16) + "; notAfter=" + c.getNotAfter().toInstant() + "]";
         }
         public X509Certificate[] getAcceptedIssuers() { return issuers.clone(); }
         public void checkClientTrusted(X509Certificate[] c, String a) throws CertificateException { verify(c); }

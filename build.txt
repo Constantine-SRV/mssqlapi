@@ -1,0 +1,13 @@
+@echo off
+rem Builds build\mssqlapi.jar without the IDE. Needs JDK 17+ (JAVA_HOME or javac/jar in PATH).
+setlocal
+cd /d "%~dp0"
+set "BIN="
+if defined JAVA_HOME set "BIN=%JAVA_HOME%\bin\"
+if exist build rmdir /s /q build
+mkdir build\classes || exit /b 1
+"%BIN%javac" --release 17 -encoding UTF-8 -d build\classes src\mssqlapi\*.java || exit /b 1
+"%BIN%jar" --create --file build\mssqlapi.jar --manifest resources\META-INF\MANIFEST.MF -C build\classes . || exit /b 1
+rmdir /s /q build\classes
+echo Built %CD%\build\mssqlapi.jar
+endlocal
